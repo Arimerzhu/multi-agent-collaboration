@@ -42,17 +42,36 @@
 
 ---
 
-## WebSocket 重连机制改进计划
+## WebSocket 重连机制改进
+
+### 计划执行完成
+
+#### 实现功能
+1. **指数退避重连策略**
+   - 初始延迟：1秒
+   - 退避倍数：2倍
+   - 最大延迟：30秒
+   - 重试序列：1s → 2s → 4s → 8s → 16s → 30s → 30s...
+
+2. **消息队列缓存**
+   - 断线期间消息自动入队
+   - 重连成功后按序补发
+   - 队列上限：100条（防内存溢出）
+
+3. **UI 状态显示**
+   - 连接中显示旋转图标和重试次数
+   - 连接失败显示错误状态和手动重连按钮
+   - 已连接/已断开状态清晰标识
+
+#### 修改的文件
+- `src/hooks/useWebSocket.ts` - 重写，添加重连和队列逻辑
+- `src/store/index.ts` - 添加 'error' 连接状态
+- `src/components/layout/TopNavbar.tsx` - 显示重连状态和按钮
+- `src/components/layout/Layout.tsx` - 传递重连相关 props
+- `src/components/workspace/ProjectWorkspace.tsx` - 整合 WebSocket hook
+
+#### Git 提交
+- 提交 `6b6f759` - feat: 实现 WebSocket 自动重连机制
 
 ### 当前状态
-计划已制定，等待执行确认。
-
-### 计划概要
-- **目标**：实现 WebSocket 自动重连机制
-- **策略**：指数退避（1s, 2s, 4s, 8s... 最大30s）
-- **阶段**：5个阶段，预计 3.5 小时
-
-### 关键改动
-1. `src/hooks/useWebSocket.ts` - 添加重连逻辑
-2. `src/components/layout/TopNavbar.tsx` - 连接状态显示
-3. `src/store/index.ts` - 重连计数器
+✅ **WebSocket 重连机制已完成并提交**
