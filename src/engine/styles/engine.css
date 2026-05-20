@@ -1,0 +1,348 @@
+/* ── Mindmap Engine Styles ── */
+
+.mindmap-container {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  width: 100%;
+  height: 100%;
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at 18% 18%, rgba(226, 236, 242, 0.28) 0%, rgba(226, 236, 242, 0.14) 18%, rgba(255, 255, 255, 0) 34%),
+    radial-gradient(circle at 82% 78%, rgba(247, 231, 213, 0.24) 0%, rgba(247, 231, 213, 0.11) 16%, rgba(255, 255, 255, 0) 30%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.992), rgba(251, 251, 247, 0.972));
+  overscroll-behavior: contain;
+  touch-action: none;
+}
+
+.mindmap-container::before,
+.mindmap-container::after {
+  content: "";
+  position: absolute;
+  border-radius: 999px;
+  pointer-events: none;
+  z-index: 0;
+  filter: blur(26px);
+  opacity: 0.9;
+  will-change: transform;
+}
+
+.mindmap-container::before {
+  top: -12vh;
+  left: -8vw;
+  width: min(48vw, 760px);
+  height: min(48vw, 760px);
+  background: radial-gradient(circle, rgba(219, 233, 241, 0.6) 0%, rgba(219, 233, 241, 0.34) 24%, rgba(219, 233, 241, 0.12) 40%, rgba(255, 255, 255, 0) 64%);
+  animation: orbit-a 18s linear infinite;
+}
+
+.mindmap-container::after {
+  top: -12vh;
+  right: -8vw;
+  width: min(44vw, 700px);
+  height: min(44vw, 700px);
+  background: radial-gradient(circle, rgba(247, 228, 206, 0.58) 0%, rgba(247, 228, 206, 0.3) 24%, rgba(247, 228, 206, 0.12) 40%, rgba(255, 255, 255, 0) 64%);
+  animation: orbit-b 21s linear infinite;
+}
+
+/* ── Map layer (camera transform target) ── */
+
+.map-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  transition: transform 640ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.node-layer,
+.link-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  transform-origin: 0 0;
+}
+
+.link-layer {
+  overflow: visible;
+  pointer-events: none;
+}
+
+/* ── Agent Node ── */
+
+.mind-node {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  opacity: 1;
+  transform-origin: center;
+  cursor: pointer;
+  filter: drop-shadow(0 10px 18px rgb(24 38 44 / 0.1));
+  transition:
+    width 860ms cubic-bezier(0.22, 1, 0.36, 1),
+    height 860ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 820ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 420ms ease;
+}
+
+.mind-node:focus-visible {
+  outline: none;
+}
+
+.mind-node:focus-visible .node-content,
+.mind-node:hover .node-content {
+  box-shadow:
+    0 0 0 3px rgba(216, 137, 79, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.94);
+}
+
+.mind-node.entering {
+  opacity: 1;
+}
+
+.mind-node.leaving {
+  opacity: 0;
+}
+
+/* ── Node content card ── */
+
+.node-content {
+  display: grid;
+  grid-auto-rows: max-content;
+  place-items: center;
+  gap: 4px;
+  width: 100%;
+  min-width: 180px;
+  min-height: 64px;
+  padding: 12px 24px 14px;
+  border: 2px solid rgba(26, 42, 49, 0.18);
+  border-radius: 10px;
+  color: #172033;
+  background: #ffffff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.94);
+  line-height: 1.25;
+  text-align: center;
+  white-space: nowrap;
+  transform-origin: center;
+  transform: scale(1);
+  opacity: 1;
+  transition:
+    transform 920ms cubic-bezier(0.18, 1.08, 0.32, 1),
+    opacity 480ms ease,
+    background-color 620ms ease,
+    border-color 620ms ease,
+    border-width 620ms ease,
+    color 620ms ease,
+    box-shadow 620ms ease;
+}
+
+.node-subtitle {
+  color: #6b745d;
+  font-size: 13px;
+  font-weight: 850;
+  line-height: 1.1;
+}
+
+.node-title {
+  color: inherit;
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+/* ── Node states ── */
+
+/* Path node (on current execution path, not yet active) */
+.mind-node.path-node .node-content {
+  border-color: rgba(38, 77, 92, 0.34);
+  background: #fffdf8;
+}
+
+/* Completed node */
+.mind-node.complete-node .node-content {
+  border-color: rgba(37, 126, 103, 0.35);
+  background: #eef7f3;
+}
+
+/* Active node */
+.mind-node.active .node-content {
+  border-color: #d8894f;
+  border-width: 3px;
+  color: #ffffff;
+  background: #183a4a;
+  box-shadow:
+    0 0 14px rgba(216, 137, 79, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.mind-node.active .node-subtitle {
+  color: rgba(255, 255, 255, 0.72);
+}
+
+/* Entering animation */
+.mind-node.entering .node-content {
+  opacity: 0;
+  transform: scale(0.58);
+}
+
+/* ── Agent status indicator ── */
+
+.node-status-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 6px;
+  flex-shrink: 0;
+}
+
+.node-status-dot.pending { background: #9ca3af; }
+.node-status-dot.running { background: #3b82f6; animation: pulse 1.5s ease-in-out infinite; }
+.node-status-dot.completed { background: #22c55e; }
+.node-status-dot.failed { background: #ef4444; }
+.node-status-dot.paused { background: #f59e0b; }
+
+/* ── SVG Links ── */
+
+.mind-link {
+  fill: none;
+  stroke: rgba(42, 55, 68, 0.3);
+  stroke-width: 3;
+  stroke-linecap: round;
+  opacity: 1;
+  transition:
+    d 520ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 220ms ease,
+    stroke 240ms ease,
+    stroke-width 240ms ease;
+}
+
+.mind-link.leaving {
+  opacity: 0;
+}
+
+.mind-link.entering {
+  animation: link-draw 920ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Path link (on current execution path) */
+.mind-link.path-link {
+  stroke: rgba(24, 58, 74, 0.74);
+  stroke-width: 4;
+}
+
+/* Data flow = blue */
+.mind-link.flow-data {
+  stroke: rgba(59, 130, 246, 0.6);
+  stroke-width: 3;
+}
+
+.mind-link.flow-data.path-link {
+  stroke: rgba(59, 130, 246, 0.85);
+  stroke-width: 4;
+}
+
+/* Control flow = orange */
+.mind-link.flow-control {
+  stroke: rgba(249, 115, 22, 0.6);
+  stroke-width: 3;
+  stroke-dasharray: 8 4;
+}
+
+.mind-link.flow-control.path-link {
+  stroke: rgba(249, 115, 22, 0.85);
+  stroke-width: 4;
+}
+
+/* ── Data flow particle animation ── */
+
+.flow-particle {
+  fill: #3b82f6;
+  opacity: 0.8;
+}
+
+.flow-particle.control {
+  fill: #f97316;
+}
+
+/* ── Hover preview tooltip ── */
+
+.node-tooltip {
+  position: absolute;
+  z-index: 100;
+  max-width: 320px;
+  padding: 12px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.95), rgba(255, 250, 243, 0.9));
+  box-shadow: 0 12px 32px rgba(40, 51, 46, 0.18);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 200ms ease, transform 200ms ease;
+}
+
+.node-tooltip.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* ── Animations ── */
+
+@keyframes link-draw {
+  0% {
+    opacity: 0;
+    stroke-dasharray: 0 1;
+    stroke-dashoffset: 1;
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    stroke-dasharray: 1 1;
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
+@keyframes orbit-a {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  25% { transform: translate3d(28vw, -4vh, 0) scale(1.08); }
+  50% { transform: translate3d(42vw, 20vh, 0) scale(0.96); }
+  75% { transform: translate3d(10vw, 42vh, 0) scale(1.04); }
+  100% { transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@keyframes orbit-b {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  25% { transform: translate3d(-28vw, -4vh, 0) scale(1.06); }
+  50% { transform: translate3d(-42vw, 19vh, 0) scale(0.93); }
+  75% { transform: translate3d(-10vw, 41vh, 0) scale(1.02); }
+  100% { transform: translate3d(0, 0, 0) scale(1); }
+}
+
+/* ── Reduced motion ── */
+
+@media (prefers-reduced-motion: reduce) {
+  .mindmap-container::before,
+  .mindmap-container::after {
+    animation: none;
+  }
+  .mind-node,
+  .node-content,
+  .mind-link {
+    transition-duration: 0.01ms !important;
+  }
+}

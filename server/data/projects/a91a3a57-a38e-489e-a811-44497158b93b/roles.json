@@ -1,0 +1,30 @@
+[
+  {
+    "id": "9820baa4-50b9-4dbe-9a6c-d4297fdc71a6",
+    "name": "planner",
+    "type": "custom",
+    "color": "#6b7280",
+    "systemPrompt": "自定义角色。请配置 system prompt。",
+    "model": "claude-sonnet-4-20250514",
+    "contextConfig": {
+      "maxTokens": 4096,
+      "includeFiles": [],
+      "summarization": true
+    },
+    "tools": []
+  },
+  {
+    "id": "7aff6268-003d-410e-962b-d7c10127239b",
+    "name": "111",
+    "type": "custom",
+    "color": "#6b7280",
+    "systemPrompt": "111",
+    "model": "claude-opus-4-7",
+    "contextConfig": {
+      "maxTokens": 4096,
+      "includeFiles": [],
+      "summarization": true
+    },
+    "tools": []
+  }
+]
