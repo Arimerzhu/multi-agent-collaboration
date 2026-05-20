@@ -1,15 +1,40 @@
 # 发现
 
-## 悟空AI设计风格分析
-根据参考图片，悟空AI桌面端具有以下特点：
-- 深色/浅色主题，简约现代
-- 圆角设计
-- 清晰的视觉层次
-- 侧边栏导航
-- 卡片式布局
+## 当前 WebSocket 实现分析
 
-## 项目当前状态
-- 前端：React + Vite + TypeScript + TailwindCSS
-- 后端：Express + WebSocket
-- 阶段1-3骨架已完成，核心功能可用
-- 待办任务：角色上下文压缩、执行暂停/恢复/重试、文件选择性读取等
+### 问题识别
+1. **无自动重连机制** - `useWebSocket.ts` 中 `ws.onclose` 仅更新状态，不触发重连
+2. **消息丢失风险** - 断线期间发送的消息会丢失
+3. **重连状态不可见** - 用户不知道连接是否断开
+
+### 代码位置
+- 前端 Hook: `src/hooks/useWebSocket.ts`
+- 后端服务: `server/src/services/ws-broadcast.ts`
+- 状态管理: `src/store/index.ts` 中的 `connectionStatus`
+
+### 改进方案对比
+
+| 方案 | 优点 | 缺点 | 选择 |
+|------|------|------|------|
+| 简单定时重连 | 实现简单 | 对服务器压力大 | ❌ |
+| 指数退避重连 | 负载均衡友好 | 实现稍复杂 | ✅ |
+| 用户手动重连 | 无自动压力 | 体验差 | ❌ |
+
+### 指数退避算法
+```
+delay = min(initialDelay * (2 ^ attempt), maxDelay)
+```
+示例序列：1s, 2s, 4s, 8s, 16s, 30s, 30s...
+
+## 实现要点
+
+### 需要修改的文件
+1. `src/hooks/useWebSocket.ts` - 添加重连逻辑
+2. `src/components/layout/TopNavbar.tsx` - 显示连接状态
+3. `src/store/index.ts` - 添加重连计数器
+
+### 状态流转
+```
+connecting -> connected -> disconnected -> reconnecting -> connected
+                    \-> error (max retries reached)
+```

@@ -31,9 +31,28 @@
 ✓ electron: tsc 构建成功
 ```
 
-### 当前状态
-**项目已完全恢复，可以正常运行。**
+### Git 重新初始化
+- 由于原 .git 目录损坏，重新初始化 git
+- 提交 `acd9691` - init: 项目初始化
 
-### Git 分支
-- 分支：`fix/server-routes`
-- 提交：`fc3f569` fix: 恢复被删除的服务端文件，创建缺失的 LogPanel 组件
+### 开发服务器验证
+- [x] 后端启动成功：`http://localhost:3001`
+- [x] 前端启动成功：`http://localhost:5174/`
+- [x] API 验证通过：Health 和 Projects 接口正常
+
+---
+
+## WebSocket 重连机制改进计划
+
+### 当前状态
+计划已制定，等待执行确认。
+
+### 计划概要
+- **目标**：实现 WebSocket 自动重连机制
+- **策略**：指数退避（1s, 2s, 4s, 8s... 最大30s）
+- **阶段**：5个阶段，预计 3.5 小时
+
+### 关键改动
+1. `src/hooks/useWebSocket.ts` - 添加重连逻辑
+2. `src/components/layout/TopNavbar.tsx` - 连接状态显示
+3. `src/store/index.ts` - 重连计数器

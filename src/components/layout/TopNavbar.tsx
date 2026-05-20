@@ -1,13 +1,15 @@
 import { Link } from 'react-router-dom'
-import { Sparkles, WifiOff, ChevronLeft } from 'lucide-react'
+import { Sparkles, WifiOff, ChevronLeft, RefreshCw, AlertCircle } from 'lucide-react'
 
 interface TopNavbarProps {
   projectName?: string
   projectGoal?: string
-  connectionStatus?: 'connected' | 'disconnected' | 'connecting'
+  connectionStatus?: 'connected' | 'disconnected' | 'connecting' | 'error'
+  reconnectCount?: number
+  onReconnect?: () => void
 }
 
-export function TopNavbar({ projectName, projectGoal, connectionStatus = 'disconnected' }: TopNavbarProps) {
+export function TopNavbar({ projectName, projectGoal, connectionStatus = 'disconnected', reconnectCount = 0, onReconnect }: TopNavbarProps) {
   return (
     <header className="flex items-center h-14 px-5 bg-[var(--color-bg-elevated)] border-b border-[var(--color-border-subtle)] shadow-sm flex-shrink-0 gap-4">
       {/* Back to dashboard */}
@@ -56,17 +58,32 @@ export function TopNavbar({ projectName, projectGoal, connectionStatus = 'discon
         {connectionStatus === 'connected' ? (
           <>
             <span className="w-2 h-2 rounded-full bg-[var(--color-success)] animate-pulse" />
-            <span className="text-xs text-[var(--color-success)] font-medium">Connected</span>
+            <span className="text-xs text-[var(--color-success)] font-medium">已连接</span>
           </>
         ) : connectionStatus === 'connecting' ? (
           <>
-            <span className="w-2 h-2 rounded-full bg-[var(--color-warning)] animate-pulse" />
-            <span className="text-xs text-[var(--color-warning)] font-medium">Connecting...</span>
+            <RefreshCw size={14} className="text-[var(--color-warning)] animate-spin" />
+            <span className="text-xs text-[var(--color-warning)] font-medium">
+              连接中{reconnectCount > 0 ? ` (第${reconnectCount}次重试)` : ''}
+            </span>
+          </>
+        ) : connectionStatus === 'error' ? (
+          <>
+            <AlertCircle size={14} className="text-[var(--color-danger)]" />
+            <span className="text-xs text-[var(--color-danger)] font-medium">连接失败</span>
+            {onReconnect && (
+              <button
+                onClick={onReconnect}
+                className="ml-2 px-2 py-1 text-xs bg-[var(--color-danger)] text-white rounded hover:opacity-80 transition-opacity"
+              >
+                重试
+              </button>
+            )}
           </>
         ) : (
           <>
             <WifiOff size={14} className="text-[var(--color-danger)]" />
-            <span className="text-xs text-[var(--color-danger)] font-medium">Disconnected</span>
+            <span className="text-xs text-[var(--color-danger)] font-medium">已断开</span>
           </>
         )}
       </div>

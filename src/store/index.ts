@@ -16,7 +16,7 @@ interface AppState {
   memoryNodes: MemoryNode[]
   memoryStats: MemoryStats | null
   compressionRecords: CompressionRecord[]
-  connectionStatus: 'connected' | 'disconnected' | 'connecting'
+  connectionStatus: 'connected' | 'disconnected' | 'connecting' | 'error'
 
   // UI State
   activePanel: 'roles' | 'strategy' | 'orchestration' | 'files' | 'logs' | 'chat' | 'agents'
@@ -67,7 +67,7 @@ interface AppState {
   updateAgentInstance: (agent: AgentInstance) => void
   removeAgentInstance: (agentId: string) => void
   addAgentMessage: (message: AgentMessage) => void
-  setConnectionStatus: (status: 'connected' | 'disconnected' | 'connecting') => void
+  setConnectionStatus: (status: 'connected' | 'disconnected' | 'connecting' | 'error') => void
 
   // Memory actions
   loadMemoryStats: (projectId: string) => Promise<void>
