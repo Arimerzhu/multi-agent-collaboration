@@ -30,3 +30,6 @@ dist-ssr
 
 # Testing
 coverage/
+
+# Project data (runtime data)
+server/data/projects/*

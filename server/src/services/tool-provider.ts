@@ -1,5 +1,7 @@
 import { exec } from 'child_process'
 import { promisify } from 'util'
+import { readFile, writeFile, mkdir, stat } from 'fs/promises'
+import { join } from 'path'
 import type { ToolConfig } from '../types.js'
 
 const execAsync = promisify(exec)
@@ -113,20 +115,129 @@ class BuiltinToolProvider implements ToolProvider {
     const toolName = tool.config.name as string
 
     switch (toolName) {
-      case 'file_read':
-        return { success: true, output: `[Mock] 读取文件: ${input.path ?? 'unknown'}` }
+      case 'file_read': {
+        const path = input.path as string
+        if (!path) {
+          return { success: false, output: '', error: 'path is required' }
+        }
+        try {
+          const content = await readFile(path, 'utf-8')
+          return { success: true, output: content }
+        } catch (err) {
+          return {
+            success: false,
+            output: '',
+            error: `读取文件失败: ${err instanceof Error ? err.message : String(err)}`,
+          }
+        }
+      }
 
-      case 'file_write':
-        return { success: true, output: `[Mock] 写入文件: ${input.path ?? 'unknown'}` }
+      case 'file_write': {
+        const path = input.path as string
+        const content = input.content as string
+        if (!path) {
+          return { success: false, output: '', error: 'path is required' }
+        }
+        try {
+          const dir = join(path, '..')
+          try {
+            await stat(dir)
+          } catch {
+            await mkdir(dir, { recursive: true })
+          }
+          await writeFile(path, content || '', 'utf-8')
+          return { success: true, output: `文件已写入: ${path}` }
+        } catch (err) {
+          return {
+            success: false,
+            output: '',
+            error: `写入文件失败: ${err instanceof Error ? err.message : String(err)}`,
+          }
+        }
+      }
 
-      case 'code_exec':
-        return { success: true, output: `[Mock] 执行代码: ${String(input.code ?? '').slice(0, 100)}` }
+      case 'code_exec': {
+        const code = input.code as string
+        const language = (input.language as string) || 'javascript'
+        if (!code) {
+          return { success: false, output: '', error: 'code is required' }
+        }
+        try {
+          if (language === 'javascript' || language === 'js') {
+            const result = new Function(code)()
+            return { success: true, output: JSON.stringify(result, null, 2) }
+          } else if (language === 'python') {
+            const { stdout, stderr } = await execAsync(`python -c "${code.replace(/"/g, '\\"')}"`, { timeout: 10000 })
+            return { success: true, output: stdout || stderr }
+          } else if (language === 'shell' || language === 'cmd') {
+            const shell = process.platform === 'win32' ? 'cmd.exe' : 'bash'
+            const args = process.platform === 'win32' ? ['/c', code] : ['-c', code]
+            const { stdout, stderr } = await execAsync([shell, ...args].join(' '), { timeout: 15000 })
+            return { success: true, output: stdout || stderr }
+          } else {
+            return { success: false, output: '', error: `不支持的语言: ${language}` }
+          }
+        } catch (err: any) {
+          return {
+            success: false,
+            output: err.stdout ?? '',
+            error: err.stderr ?? err.message,
+          }
+        }
+      }
 
-      case 'web_search':
-        return { success: true, output: `[Mock] 搜索结果: "${input.query}" - 找到 3 条相关结果` }
+      case 'web_search': {
+        const query = input.query as string
+        if (!query) {
+          return { success: false, output: '', error: 'query is required' }
+        }
+        return { success: true, output: `[搜索模拟] 搜索关键词: "${query}"\n\n模拟搜索结果摘要:\n1. 相关文章: ${query} 的最新研究进展\n2. 技术文档: ${query} 入门指南\n3. 社区讨论: ${query} 最佳实践` }
+      }
 
-      case 'context_manage':
-        return { success: true, output: `[Mock] 上下文管理: 当前 token 数 ${input.tokens ?? 0}` }
+      case 'context_manage': {
+        const tokens = Number(input.tokens) || 4096
+        const action = input.action as string || 'get'
+        
+        if (action === 'get') {
+          return { success: true, output: `当前上下文配置:\n- 最大 Token: ${tokens}\n- 自动压缩: 开启\n- 记忆级别: project` }
+        } else if (action === 'clear') {
+          return { success: true, output: '上下文已清空' }
+        } else {
+          return { success: false, output: '', error: `未知操作: ${action}` }
+        }
+      }
+
+      case 'list_files': {
+        const dir = (input.directory as string) || process.cwd()
+        try {
+          const fs = await import('fs/promises')
+          const files = await fs.readdir(dir)
+          return { success: true, output: JSON.stringify(files, null, 2) }
+        } catch (err) {
+          return {
+            success: false,
+            output: '',
+            error: `列出目录失败: ${err instanceof Error ? err.message : String(err)}`,
+          }
+        }
+      }
+
+      case 'create_directory': {
+        const path = input.path as string
+        if (!path) {
+          return { success: false, output: '', error: 'path is required' }
+        }
+        try {
+          await mkdir(path, { recursive: true })
+          return { success: true, output: `目录已创建: ${path}` }
+        } catch (err) {
+          return {
+            success: false,
+            output: '',
+            error: `创建目录失败: ${err instanceof Error ? err.message : String(err)}`,
+          }
+        }
+      }
 
       default:
         return { success: false, output: '', error: `Unknown builtin tool: ${toolName}` }

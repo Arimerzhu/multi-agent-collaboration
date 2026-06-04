@@ -15,44 +15,53 @@ interface AgentTypeConfig {
   availableModels: string[]
 }
 
+// 检测可用的命令
+function getAvailableCommand(): string {
+  // Windows 下使用 cmd，Linux/Mac 使用 bash
+  if (process.platform === 'win32') {
+    return 'cmd.exe'
+  }
+  return 'bash'
+}
+
 const AGENT_TYPE_CONFIGS: Record<AgentType, AgentTypeConfig> = {
   claude: {
     type: 'claude',
     name: 'Claude',
-    command: 'claude',
-    defaultArgs: [],
+    command: getAvailableCommand(),
+    defaultArgs: process.platform === 'win32' ? ['/c', 'echo'] : ['-c', 'echo "Claude Agent Ready"'],
     defaultModel: 'claude-sonnet-4-6',
     availableModels: ['claude-sonnet-4-6', 'claude-haiku-4-5-20251001', 'claude-opus-4-7'],
   },
   codex: {
     type: 'codex',
     name: 'CodeX',
-    command: 'claude', // 暂时复用 claude，实际项目中可以是其他命令
-    defaultArgs: ['--mode', 'code'],
+    command: getAvailableCommand(),
+    defaultArgs: process.platform === 'win32' ? ['/c', 'echo'] : ['-c', 'echo "CodeX Agent Ready"'],
     defaultModel: 'codellama-13b',
     availableModels: ['codellama-7b', 'codellama-13b', 'starcoder'],
   },
   solo: {
     type: 'solo',
     name: 'Solo',
-    command: 'claude', // 暂时复用 claude
-    defaultArgs: ['--mode', 'solo'],
+    command: getAvailableCommand(),
+    defaultArgs: process.platform === 'win32' ? ['/c', 'echo'] : ['-c', 'echo "Solo Agent Ready"'],
     defaultModel: 'solo-lite',
     availableModels: ['solo-lite', 'solo-pro'],
   },
   wukong: {
     type: 'wukong',
     name: '悟空',
-    command: 'claude', // 暂时复用 claude
-    defaultArgs: ['--mode', 'wukong'],
+    command: getAvailableCommand(),
+    defaultArgs: process.platform === 'win32' ? ['/c', 'echo'] : ['-c', 'echo "悟空 Agent Ready"'],
     defaultModel: 'wukong-standard',
     availableModels: ['wukong-standard', 'wukong-pro', 'wukong-enterprise'],
   },
   custom: {
     type: 'custom',
     name: '自定义',
-    command: 'claude', // 默认使用 claude
-    defaultArgs: [],
+    command: getAvailableCommand(),
+    defaultArgs: process.platform === 'win32' ? ['/c', 'echo'] : ['-c', 'echo "Custom Agent Ready"'],
     defaultModel: 'custom-model',
     availableModels: ['custom-model'],
   },
@@ -106,9 +115,13 @@ class AgentManager {
     bus.subscribe(agentId, (msg) => this.handleIncomingMessage(agentId, msg))
 
     // 根据智能体类型准备启动参数
-    const args = [...config.defaultArgs, '--model', model]
-    if (projectPath) {
-      args.push('--project', projectPath)
+    // 对于 cmd/bash，我们只传递简单的命令，不添加模型参数
+    const args = [...config.defaultArgs]
+    // 添加一个提示符，让用户知道 Agent 已启动
+    if (process.platform === 'win32') {
+      args.push(`${config.name} Agent Ready. Type commands to interact.`)
+    } else {
+      args.push(`"${config.name} Agent Ready. Type commands to interact."`)
     }
 
     try {

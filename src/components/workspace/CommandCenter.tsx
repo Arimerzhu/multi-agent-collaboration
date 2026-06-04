@@ -1,6 +1,7 @@
 import { useRef, useEffect, useCallback } from 'react'
 import { useStore } from '@/store'
 import { useWebSocket } from '@/hooks/useWebSocket'
+import { useApi } from '@/hooks/useApi'
 import { v4 as uuid } from 'uuid'
 import { CommandInput } from './CommandInput'
 import { Sparkles, Settings } from 'lucide-react'
@@ -18,6 +19,7 @@ export function CommandCenter({ projectId }: CommandCenterProps) {
     sendAgentCommand,
     updateAgentInstance,
   } = useStore()
+  const { analyzeTask, generateStrategy, executeTask } = useApi()
   const scrollRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -95,6 +97,18 @@ export function CommandCenter({ projectId }: CommandCenterProps) {
       await handleAgentCommand(text.slice(7).trim())
       return
     }
+    if (text.startsWith('/analyze ')) {
+      await handleAnalyzeTask(text.slice(9).trim())
+      return
+    }
+    if (text.startsWith('/plan ')) {
+      await handleGeneratePlan(text.slice(6).trim())
+      return
+    }
+    if (text.startsWith('/execute ')) {
+      await handleExecuteTask(text.slice(9).trim())
+      return
+    }
     if (text === 'help') {
       showHelp()
       return
@@ -131,6 +145,184 @@ export function CommandCenter({ projectId }: CommandCenterProps) {
         sender: 'agent',
         roleName: 'system',
         content: '没有运行中的 Agent。请先在左侧「集群」面板启动一个 Agent。',
+      })
+    }
+  }
+
+  const handleAnalyzeTask = async (taskDescription: string) => {
+    if (!taskDescription.trim()) {
+      addChatMessage({
+        id: uuid(),
+        timestamp: new Date().toISOString(),
+        sender: 'agent',
+        roleName: 'system',
+        content: '请提供任务描述，如: /analyze 开发一个 Todo 应用',
+      })
+      return
+    }
+
+    addChatMessage({
+      id: uuid(),
+      timestamp: new Date().toISOString(),
+      sender: 'human',
+      content: `/analyze ${taskDescription}`,
+    })
+
+    try {
+      addChatMessage({
+        id: uuid(),
+        timestamp: new Date().toISOString(),
+        sender: 'agent',
+        roleName: 'system',
+        content: '正在分析任务...',
+      })
+
+      const result = await analyzeTask(projectId, taskDescription)
+      
+      const roleNames: Record<string, string> = {
+        questioner: '提问者',
+        planner: '计划者',
+        executor: '执行者',
+        evaluator: '评价者',
+        inspector: '检察官',
+      }
+
+      const taskTypeNames: Record<string, string> = {
+        simple: '简单任务',
+        complex: '复杂任务',
+        research: '研究任务',
+        coding: '编码任务',
+        analysis: '分析任务',
+        writing: '写作任务',
+        planning: '规划任务',
+      }
+
+      addChatMessage({
+        id: uuid(),
+        timestamp: new Date().toISOString(),
+        sender: 'agent',
+        roleName: 'system',
+        content: `任务分析完成:\n\n任务类型: ${taskTypeNames[result.taskType] || result.taskType}\n复杂度: ${result.complexity === 'high' ? '高' : result.complexity === 'medium' ? '中' : '低'}\n预计步骤: ${result.estimatedSteps}\n建议策略: ${result.suggestedStrategy}\n\n需要角色: ${result.requiredRoles.map((r) => roleNames[r] || r).join(', ')}`,
+      })
+    } catch (err) {
+      addChatMessage({
+        id: uuid(),
+        timestamp: new Date().toISOString(),
+        sender: 'agent',
+        roleName: 'system',
+        content: `分析失败: ${err instanceof Error ? err.message : String(err)}`,
+      })
+    }
+  }
+
+  const handleGeneratePlan = async (taskDescription: string) => {
+    if (!taskDescription.trim()) {
+      addChatMessage({
+        id: uuid(),
+        timestamp: new Date().toISOString(),
+        sender: 'agent',
+        roleName: 'system',
+        content: '请提供任务描述，如: /plan 开发一个 Todo 应用',
+      })
+      return
+    }
+
+    addChatMessage({
+      id: uuid(),
+      timestamp: new Date().toISOString(),
+      sender: 'human',
+      content: `/plan ${taskDescription}`,
+    })
+
+    try {
+      addChatMessage({
+        id: uuid(),
+        timestamp: new Date().toISOString(),
+        sender: 'agent',
+        roleName: 'system',
+        content: '正在生成协作策略...',
+      })
+
+      const strategy = await generateStrategy(projectId, taskDescription)
+
+      addChatMessage({
+        id: uuid(),
+        timestamp: new Date().toISOString(),
+        sender: 'agent',
+        roleName: 'system',
+        content: `策略生成完成！\n\n策略名称: ${strategy.name}\n角色节点: ${strategy.nodes.filter((n) => n.type === 'role').length} 个\n\n策略描述:\n${strategy.description}`,
+      })
+    } catch (err) {
+      addChatMessage({
+        id: uuid(),
+        timestamp: new Date().toISOString(),
+        sender: 'agent',
+        roleName: 'system',
+        content: `生成失败: ${err instanceof Error ? err.message : String(err)}`,
+      })
+    }
+  }
+
+  const handleExecuteTask = async (taskDescription: string) => {
+    if (!taskDescription.trim()) {
+      addChatMessage({
+        id: uuid(),
+        timestamp: new Date().toISOString(),
+        sender: 'agent',
+        roleName: 'system',
+        content: '请提供任务描述，如: /execute 开发一个 Todo 应用',
+      })
+      return
+    }
+
+    addChatMessage({
+      id: uuid(),
+      timestamp: new Date().toISOString(),
+      sender: 'human',
+      content: `/execute ${taskDescription}`,
+    })
+
+    try {
+      addChatMessage({
+        id: uuid(),
+        timestamp: new Date().toISOString(),
+        sender: 'agent',
+        roleName: 'system',
+        content: '正在分析任务并生成协作策略...',
+      })
+
+      const result = await executeTask(projectId, taskDescription)
+
+      const roleNames: Record<string, string> = {
+        questioner: '提问者',
+        planner: '计划者',
+        executor: '执行者',
+        evaluator: '评价者',
+        inspector: '检察官',
+      }
+
+      addChatMessage({
+        id: uuid(),
+        timestamp: new Date().toISOString(),
+        sender: 'agent',
+        roleName: 'system',
+        content: `任务分析:\n类型: ${result.analysis.taskType}\n复杂度: ${result.analysis.complexity}\n预计步骤: ${result.analysis.estimatedSteps}\n需要角色: ${result.analysis.requiredRoles.map((r) => roleNames[r] || r).join(', ')}`,
+      })
+
+      addChatMessage({
+        id: uuid(),
+        timestamp: new Date().toISOString(),
+        sender: 'agent',
+        roleName: 'system',
+        content: `策略已创建，执行已开始！\n执行ID: ${result.execution.id}\n状态: ${result.execution.status}`,
+      })
+    } catch (err) {
+      addChatMessage({
+        id: uuid(),
+        timestamp: new Date().toISOString(),
+        sender: 'agent',
+        roleName: 'system',
+        content: `执行失败: ${err instanceof Error ? err.message : String(err)}`,
       })
     }
   }
@@ -204,7 +396,7 @@ export function CommandCenter({ projectId }: CommandCenterProps) {
       timestamp: new Date().toISOString(),
       sender: 'agent',
       roleName: 'system',
-      content: '可用指令:\n  @agent <名称> <命令> — 向指定 Agent 发送命令\n  @agent <名称> — 查看 Agent 状态\n  help — 显示帮助\n  status — 显示所有 Agent 状态\n\nAgent 名称支持模糊匹配',
+      content: '可用指令:\n\n 智能体命令:\n  @agent <名称> <命令> — 向指定 Agent 发送命令\n  @agent <名称> — 查看 Agent 状态\n\n 任务规划命令:\n  /analyze <任务描述> — 分析任务并推荐协作策略\n  /plan <任务描述> — 根据任务自动生成协作策略\n  /execute <任务描述> — 分析任务、生成策略并执行\n\n 系统命令:\n  help — 显示此帮助\n  status — 显示所有 Agent 状态\n\n示例:\n  /analyze 开发一个待办事项应用\n  /plan 写一篇关于人工智能的报告\n  /execute 分析销售数据并生成报告',
     })
   }
 

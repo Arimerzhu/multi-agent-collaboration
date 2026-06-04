@@ -93,6 +93,32 @@ export function useApi() {
         body: JSON.stringify(data),
       }),
 
+    // Workflows
+    startWorkflow: (projectId: string, workflowId: string, humanInput?: string) =>
+      request<import('@/types').ExecutionRun>(`/projects/${projectId}/workflows/${workflowId}/execute`, {
+        method: 'POST',
+        body: JSON.stringify({ humanInput }),
+      }),
+    analyzeTask: (projectId: string, taskDescription: string) =>
+      request<{ taskType: string; complexity: string; estimatedSteps: number; requiredRoles: string[]; suggestedStrategy: string }>(
+        `/projects/${projectId}/workflows/analyze-task`,
+        { method: 'POST', body: JSON.stringify({ taskDescription }) },
+      ),
+    generateStrategy: (projectId: string, taskDescription: string) =>
+      request<import('@/types').Strategy>(`/projects/${projectId}/workflows/generate-strategy`, {
+        method: 'POST',
+        body: JSON.stringify({ taskDescription }),
+      }),
+    executeTask: (projectId: string, taskDescription: string) =>
+      request<{
+        analysis: { taskType: string; complexity: string; estimatedSteps: number; requiredRoles: string[]; suggestedStrategy: string }
+        strategyId: string
+        execution: import('@/types').ExecutionRun
+      }>(`/projects/${projectId}/workflows/execute-task`, {
+        method: 'POST',
+        body: JSON.stringify({ taskDescription }),
+      }),
+
     // Memory
     getMemoryStats: (projectId: string) =>
       request<import('@/types').MemoryStats>(`/projects/${projectId}/memory/stats`),

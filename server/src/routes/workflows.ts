@@ -155,4 +155,61 @@ router.post('/:projectId/workflows/from-strategy', async (req, res) => {
   }
 })
 
+// ── POST /api/projects/:projectId/workflows/analyze-task ──
+router.post('/:projectId/workflows/analyze-task', async (req, res) => {
+  try {
+    const { taskDescription } = req.body
+    if (!taskDescription) return res.status(400).json({ error: 'taskDescription is required' })
+
+    const engine = getWorkflowEngine(req.params.projectId)
+    const analysis = engine.analyzeTask(taskDescription)
+    res.json(analysis)
+  } catch (err) {
+    res.status(500).json({ error: String(err) })
+  }
+})
+
+// ── POST /api/projects/:projectId/workflows/generate-strategy ──
+router.post('/:projectId/workflows/generate-strategy', async (req, res) => {
+  try {
+    const { taskDescription } = req.body
+    if (!taskDescription) return res.status(400).json({ error: 'taskDescription is required' })
+
+    const engine = getWorkflowEngine(req.params.projectId)
+    const strategy = engine.generateStrategy(taskDescription)
+    
+    const existingStrategies = await store.listStrategies(req.params.projectId)
+    await store.saveStrategies(req.params.projectId, [...existingStrategies, strategy])
+    res.status(201).json(strategy)
+  } catch (err) {
+    res.status(500).json({ error: String(err) })
+  }
+})
+
+// ── POST /api/projects/:projectId/workflows/execute-task ──
+router.post('/:projectId/workflows/execute-task', async (req, res) => {
+  try {
+    const { taskDescription } = req.body
+    if (!taskDescription) return res.status(400).json({ error: 'taskDescription is required' })
+
+    const engine = getWorkflowEngine(req.params.projectId)
+    
+    const analysis = engine.analyzeTask(taskDescription)
+    const strategy = engine.generateStrategy(taskDescription)
+    
+    const existingStrategies = await store.listStrategies(req.params.projectId)
+    await store.saveStrategies(req.params.projectId, [...existingStrategies, strategy])
+    
+    const run = await engine.startExecution(strategy, taskDescription)
+    
+    res.status(201).json({
+      analysis,
+      strategyId: strategy.id,
+      execution: run,
+    })
+  } catch (err) {
+    res.status(500).json({ error: String(err) })
+  }
+})
+
 export default router

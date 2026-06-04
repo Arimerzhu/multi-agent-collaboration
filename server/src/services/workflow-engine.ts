@@ -74,6 +74,215 @@ export interface BranchDecision {
   timestamp: string
 }
 
+// ── Task Analysis Engine ──
+
+interface TaskAnalysisResult {
+  taskType: 'simple' | 'complex' | 'research' | 'coding' | 'analysis' | 'writing' | 'planning'
+  complexity: 'low' | 'medium' | 'high'
+  estimatedSteps: number
+  requiredRoles: string[]
+  suggestedStrategy: string
+}
+
+function analyzeTask(taskDescription: string): TaskAnalysisResult {
+  const desc = taskDescription
+  
+  let taskType: TaskAnalysisResult['taskType'] = 'simple'
+  let complexity: TaskAnalysisResult['complexity'] = 'low'
+  let estimatedSteps = 1
+  const requiredRoles: string[] = []
+
+  // 关键词模式检测（按优先级排序）
+  const patterns = [
+    // 高复杂度关键词（优先级最高）
+    { keywords: ['复杂', '多个', '系统', '架构'], type: 'complex' as const, complexity: 'high' as const, steps: 6, roles: ['questioner', 'planner', 'executor', 'evaluator', 'inspector'] },
+    // 编码相关
+    { keywords: ['编写', '开发', '代码', '实现', '程序', '软件'], type: 'coding' as const, complexity: 'high' as const, steps: 5, roles: ['planner', 'executor', 'evaluator'] },
+    // 设计规划相关
+    { keywords: ['设计', '规划', '方案', '架构'], type: 'planning' as const, complexity: 'medium' as const, steps: 4, roles: ['planner', 'inspector'] },
+    // 研究分析相关
+    { keywords: ['分析', '研究', '调研', '调查'], type: 'research' as const, complexity: 'medium' as const, steps: 3, roles: ['questioner', 'evaluator'] },
+    // 写作相关
+    { keywords: ['文档', '报告', '文章', '撰写'], type: 'writing' as const, complexity: 'medium' as const, steps: 3, roles: ['executor', 'evaluator'] },
+  ]
+
+  // 遍历模式找到第一个匹配的
+  for (const pattern of patterns) {
+    const matched = pattern.keywords.some(k => desc.includes(k))
+    if (matched) {
+      taskType = pattern.type
+      complexity = pattern.complexity
+      estimatedSteps = pattern.steps
+      requiredRoles.push(...pattern.roles)
+      break
+    }
+  }
+
+  // 如果没有匹配任何模式但包含"写"，默认写作类型
+  if (requiredRoles.length === 0 && desc.includes('写')) {
+    taskType = 'writing'
+    complexity = 'low'
+    estimatedSteps = 2
+    requiredRoles.push('executor')
+  }
+
+  // 测试/验证关键词添加评价者
+  if (desc.includes('测试') || desc.includes('验证') || desc.includes('检查')) {
+    if (!requiredRoles.includes('evaluator')) requiredRoles.push('evaluator')
+    estimatedSteps++
+  }
+
+  // 审查关键词添加检察官
+  if (desc.includes('审查') || desc.includes('审计')) {
+    if (!requiredRoles.includes('inspector')) requiredRoles.push('inspector')
+  }
+
+  // 默认执行者
+  if (requiredRoles.length === 0) {
+    requiredRoles.push('executor')
+  }
+
+  // 去重
+  const uniqueRoles = [...new Set(requiredRoles)]
+
+  let suggestedStrategy = ''
+  if (uniqueRoles.includes('questioner') && uniqueRoles.includes('planner') && uniqueRoles.includes('executor')) {
+    suggestedStrategy = '完整协作流程'
+  } else if (uniqueRoles.includes('planner') && uniqueRoles.includes('executor')) {
+    suggestedStrategy = '规划执行流程'
+  } else if (uniqueRoles.includes('questioner') && uniqueRoles.includes('evaluator')) {
+    suggestedStrategy = '分析评估流程'
+  } else {
+    suggestedStrategy = '单角色执行'
+  }
+
+  return { taskType, complexity, estimatedSteps, requiredRoles, suggestedStrategy }
+}
+
+function generateStrategyFromTask(taskDescription: string, projectId: string): Strategy {
+  const analysis = analyzeTask(taskDescription)
+  
+  const nodes: StrategyNode[] = []
+  const edges: StrategyEdge[] = []
+  
+  nodes.push({
+    id: 'start',
+    type: 'start',
+    position: { x: 400, y: 20 },
+    data: { label: '开始' },
+  })
+
+  let prevNodeId = 'start'
+  let y = 120
+
+  if (analysis.requiredRoles.includes('questioner')) {
+    nodes.push({
+      id: 'questioner',
+      type: 'role',
+      position: { x: 400, y },
+      data: { label: '需求分析', roleId: 'questioner' },
+    })
+    edges.push({
+      id: 'e1',
+      source: prevNodeId,
+      target: 'questioner',
+      animated: true,
+    })
+    prevNodeId = 'questioner'
+    y += 100
+  }
+
+  if (analysis.requiredRoles.includes('planner')) {
+    nodes.push({
+      id: 'planner',
+      type: 'role',
+      position: { x: 400, y },
+      data: { label: '制定计划', roleId: 'planner' },
+    })
+    edges.push({
+      id: 'e2',
+      source: prevNodeId,
+      target: 'planner',
+      animated: true,
+    })
+    prevNodeId = 'planner'
+    y += 100
+  }
+
+  if (analysis.requiredRoles.includes('executor')) {
+    nodes.push({
+      id: 'executor',
+      type: 'role',
+      position: { x: 400, y },
+      data: { label: '执行任务', roleId: 'executor' },
+    })
+    edges.push({
+      id: 'e3',
+      source: prevNodeId,
+      target: 'executor',
+      animated: true,
+    })
+    prevNodeId = 'executor'
+    y += 100
+  }
+
+  if (analysis.requiredRoles.includes('evaluator')) {
+    nodes.push({
+      id: 'evaluator',
+      type: 'role',
+      position: { x: 400, y },
+      data: { label: '质量评估', roleId: 'evaluator' },
+    })
+    edges.push({
+      id: 'e4',
+      source: prevNodeId,
+      target: 'evaluator',
+      animated: true,
+    })
+    prevNodeId = 'evaluator'
+    y += 100
+  }
+
+  if (analysis.requiredRoles.includes('inspector')) {
+    nodes.push({
+      id: 'inspector',
+      type: 'role',
+      position: { x: 400, y },
+      data: { label: '结果审查', roleId: 'inspector' },
+    })
+    edges.push({
+      id: 'e5',
+      source: prevNodeId,
+      target: 'inspector',
+      animated: true,
+    })
+    prevNodeId = 'inspector'
+    y += 100
+  }
+
+  nodes.push({
+    id: 'end',
+    type: 'end',
+    position: { x: 400, y },
+    data: { label: '完成' },
+  })
+  edges.push({
+    id: 'e_end',
+    source: prevNodeId,
+    target: 'end',
+    animated: true,
+  })
+
+  return {
+    id: `auto-${Date.now()}`,
+    name: `自动生成: ${taskDescription.slice(0, 30)}${taskDescription.length > 30 ? '...' : ''}`,
+    description: `基于任务分析自动生成的协作策略\n\n任务类型: ${analysis.taskType}\n复杂度: ${analysis.complexity}\n预计步骤: ${analysis.estimatedSteps}\n建议策略: ${analysis.suggestedStrategy}`,
+    nodes,
+    edges,
+    isPreset: false,
+  }
+}
+
 // ── Workflow Engine ──
 
 export class WorkflowEngine {
@@ -81,6 +290,14 @@ export class WorkflowEngine {
 
   constructor(projectId: string) {
     this.projectId = projectId
+  }
+
+  analyzeTask(taskDescription: string): TaskAnalysisResult {
+    return analyzeTask(taskDescription)
+  }
+
+  generateStrategy(taskDescription: string): Strategy {
+    return generateStrategyFromTask(taskDescription, this.projectId)
   }
 
   // ── Convert Strategy → Workflow (adds orchestration semantics) ──
